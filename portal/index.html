@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopQA Pro - Automated API Testing Suite</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1600px; margin: 0 auto; }
+        .header { text-align: center; color: white; margin-bottom: 30px; }
+        .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        .badge { display: inline-block; background: #e94560; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; margin-top: 10px; }
+        .ai-badge { display: inline-block; background: #4caf50; padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; margin-left: 10px; }
+        
+        .three-columns { display: grid; grid-template-columns: 280px 1fr 320px; gap: 20px; }
+        
+        .card { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border-radius: 16px; padding: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        .card h2 { color: white; margin-bottom: 16px; font-size: 1.2rem; border-left: 4px solid #e94560; padding-left: 12px; }
+        
+        .api-grid { display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; }
+        .api-item { background: rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+        .api-item:hover { border-color: #e94560; transform: translateX(4px); }
+        .api-method { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: bold; margin-right: 8px; }
+        .method-GET { background: #61affe; color: white; }
+        .method-POST { background: #49cc90; color: white; }
+        .api-url { color: #a0a0b0; font-family: monospace; font-size: 0.7rem; margin-top: 6px; word-break: break-all; }
+        
+        .method-url { display: flex; gap: 10px; margin-bottom: 16px; }
+        .method-select { width: 90px; padding: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white; font-weight: 600; }
+        .url-input { flex: 1; padding: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: white; font-family: monospace; font-size: 13px; }
+        .json-editor { width: 100%; min-height: 120px; background: #2d2d3d; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 12px; color: #e0e0e0; font-family: monospace; font-size: 12px; resize: vertical; }
+        
+        .send-btn { padding: 12px; background: #e94560; border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; width: 100%; margin-top: 16px; }
+        .send-btn:hover { background: #ff6b8a; }
+        
+        .action-buttons { display: flex; gap: 10px; margin-top: 12px; }
+        .action-btn { flex: 1; padding: 8px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: white; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+        .action-btn:hover { background: rgba(233, 69, 96, 0.5); border-color: #e94560; }
+        .batch-btn { background: #4caf50; margin-top: 10px; }
+        .batch-btn:hover { background: #6bcf78; }
+        
+        .response-meta { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .meta-badge { background: rgba(255,255,255,0.1); padding: 6px 12px; border-radius: 8px; }
+        .meta-badge .label { font-size: 0.65rem; color: #aaa; }
+        .meta-badge .value { font-size: 1rem; font-weight: bold; color: white; }
+        
+        .response-tabs { display: flex; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 8px; }
+        .response-tab { cursor: pointer; color: #888; padding: 4px 12px; border-radius: 20px; font-size: 13px; }
+        .response-tab.active { background: #e94560; color: white; }
+        .response-pane { display: none; }
+        .response-pane.active { display: block; }
+        .response-content { background: #f8f9fa; border-radius: 8px; padding: 16px; font-family: monospace; font-size: 11px; overflow-x: auto; white-space: pre-wrap; max-height: 300px; overflow-y: auto; color: #1a1a2e; }
+        .response-content pre { background: transparent; color: #1a1a2e; margin: 0; white-space: pre-wrap; font-size: 11px; }
+        .ai-analysis { background: #1e3a2f; border-left: 4px solid #4caf50; color: #d4f5e0; font-family: system-ui; font-size: 13px; line-height: 1.5; padding: 16px; border-radius: 8px; min-height: 150px; white-space: pre-wrap; }
+        
+        .history-list { max-height: 300px; overflow-y: auto; }
+        .history-item { background: rgba(255,255,255,0.08); border-radius: 8px; padding: 10px; margin-bottom: 8px; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; }
+        .history-item:hover { border-color: #e94560; background: rgba(233, 69, 96, 0.1); }
+        .history-url { font-size: 11px; color: white; word-break: break-all; }
+        .history-status { font-size: 10px; color: #888; margin-top: 4px; }
+        
+        .batch-results { margin-top: 16px; padding: 16px; background: rgba(0,0,0,0.3); border-radius: 8px; max-height: 400px; overflow-y: auto; }
+        .batch-result-item { font-size: 12px; padding: 8px; margin-bottom: 8px; background: rgba(255,255,255,0.05); border-radius: 6px; }
+        .batch-result-success { border-left: 3px solid #4caf50; }
+        .batch-result-fail { border-left: 3px solid #f44336; }
+        .batch-summary { padding: 10px; margin-bottom: 12px; background: rgba(76,175,80,0.2); border-radius: 6px; text-align: center; font-weight: bold; }
+        
+        .loader { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; margin-left: 8px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #4caf50; color: white; padding: 10px 20px; border-radius: 8px; animation: slideIn 0.3s ease; z-index: 1000; font-size: 13px; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        .footer { text-align: center; color: #888; margin-top: 30px; font-size: 0.75rem; }
+        
+        @media (max-width: 1200px) { .three-columns { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🛍️ ShopQA Pro</h1>
+        <p>Automated API Testing Suite + DeepSeek AI Analysis</p>
+        <div class="badge">🚀 FakeStoreAPI</div>
+        <div class="ai-badge">🧠 Powered by DeepSeek</div>
+    </div>
+
+    <div class="three-columns">
+        <div>
+            <div class="card">
+                <h2>📡 API Endpoints</h2>
+                <div class="api-grid">
+                    <div class="api-item" data-method="GET" data-url="https://fakestoreapi.com/products">
+                        <div><span class="api-method method-GET">GET</span> <strong>All Products</strong></div>
+                        <div class="api-url">https://fakestoreapi.com/products</div>
+                    </div>
+                    <div class="api-item" data-method="GET" data-url="https://fakestoreapi.com/products/1">
+                        <div><span class="api-method method-GET">GET</span> <strong>Single Product</strong></div>
+                        <div class="api-url">https://fakestoreapi.com/products/1</div>
+                    </div>
+                    <div class="api-item" data-method="GET" data-url="https://fakestoreapi.com/products/category/electronics">
+                        <div><span class="api-method method-GET">GET</span> <strong>Electronics</strong></div>
+                        <div class="api-url">https://fakestoreapi.com/products/category/electronics</div>
+                    </div>
+                    <div class="api-item" data-method="GET" data-url="https://fakestoreapi.com/carts">
+                        <div><span class="api-method method-GET">GET</span> <strong>All Carts</strong></div>
+                        <div class="api-url">https://fakestoreapi.com/carts</div>
+                    </div>
+                    <div class="api-item" data-method="POST" data-url="https://fakestoreapi.com/auth/login" data-body='{"username":"johnd","password":"m38rmF$"}'>
+                        <div><span class="api-method method-POST">POST</span> <strong>User Login</strong></div>
+                        <div class="api-url">https://fakestoreapi.com/auth/login</div>
+                    </div>
+                    <div class="api-item" data-method="POST" data-url="https://fakestoreapi.com/carts" data-body='{"userId":1,"date":"2024-01-15","products":[]}'>
+                        <div><span class="api-method method-POST">POST</span> <strong>Create Cart</strong></div>
+                        <div class="api-url">https://fakestoreapi.com/carts</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📜 Request History</h2>
+                <div id="historyList" class="history-list">Loading...</div>
+                <button id="clearHistoryBtn" class="action-btn" style="margin-top:12px; width:100%;">🗑️ Clear History</button>
+            </div>
+        </div>
+
+        <div>
+            <div class="card">
+                <h2>🚀 Request Builder</h2>
+                <div class="method-url">
+                    <select id="method" class="method-select"><option>GET</option><option>POST</option></select>
+                    <input type="text" id="url" class="url-input" value="https://fakestoreapi.com/products">
+                </div>
+                <div>
+                    <label style="color:#888; font-size:0.7rem; margin-bottom:6px; display:block;">Request Body (JSON)</label>
+                    <textarea id="requestBody" class="json-editor" placeholder='{"key":"value"}'></textarea>
+                </div>
+                
+                <button id="sendBtn" class="send-btn">🚀 Send Request + AI Analysis</button>
+                <button id="batchRunBtn" class="send-btn batch-btn">⚡ Run Full Automation Suite</button>
+                <button id="exportBatchBtn" class="action-btn" style="margin-top:10px;">📥 Export Batch Results (JSON)</button>
+                
+                <div class="action-buttons">
+                    <button id="exportBtn" class="action-btn">📥 Export Current JSON</button>
+                    <button id="copyResponseBtn" class="action-btn">📋 Copy Response</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📊 Response & AI Analysis</h2>
+                <div id="responseMeta" class="response-meta"></div>
+                <div class="response-tabs">
+                    <div class="response-tab active" data-pane="raw">📄 Raw JSON</div>
+                    <div class="response-tab" data-pane="ai">🧠 AI Analysis</div>
+                </div>
+                <div id="rawPane" class="response-pane active">
+                    <div id="responseContent" class="response-content">Click "Send Request" to test...</div>
+                </div>
+                <div id="aiPane" class="response-pane">
+                    <div id="aiContent" class="ai-analysis">AI analysis will appear here...</div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="card">
+                <h2>🤖 Automation Results</h2>
+                <div id="batchResults" class="batch-results">Click "Run Full Automation Suite" to start...</div>
+            </div>
+        </div>
+    </div>
+    <div class="footer"><p>⚡ Full automation runs all endpoints, captures JSON responses, and generates AI analysis for each | AI by DeepSeek</p></div>
+</div>
+
+<script>
+    let DEEPSEEK_API_KEY = '';
+    let db = null;
+    let currentResponseData = null;
+    let currentResponseRaw = null;
+    let lastBatchResults = null;
+
+    const methodSelect = document.getElementById('method');
+    const urlInput = document.getElementById('url');
+    const requestBody = document.getElementById('requestBody');
+    const sendBtn = document.getElementById('sendBtn');
+    const batchRunBtn = document.getElementById('batchRunBtn');
+    const exportBatchBtn = document.getElementById('exportBatchBtn');
+    const responseMeta = document.getElementById('responseMeta');
+    const responseContent = document.getElementById('responseContent');
+    const aiContent = document.getElementById('aiContent');
+    const exportBtn = document.getElementById('exportBtn');
+    const copyResponseBtn = document.getElementById('copyResponseBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const batchResultsDiv = document.getElementById('batchResults');
+
+    // Load API key from server
+    async function loadApiKey() {
+        try {
+            const response = await fetch('/api/config');
+            const config = await response.json();
+            DEEPSEEK_API_KEY = config.deepseekApiKey;
+            if (DEEPSEEK_API_KEY) {
+                console.log('DeepSeek API key loaded');
+            }
+        } catch (e) {
+            console.error('Failed to load API key:', e);
+        }
+    }
+
+    // AI Analysis
+    async function analyzeWithDeepSeek(jsonData, url, endpointName) {
+        if (!DEEPSEEK_API_KEY) return '⚠️ DeepSeek API key not configured.';
+
+        const jsonString = JSON.stringify(jsonData, null, 2).substring(0, 2000);
+        const prompt = `Analyze this API response from ${endpointName} (${url}). Provide a concise analysis including:
+1. What data was received (count, structure)
+2. Key insights or patterns observed
+3. Any potential issues or anomalies
+4. Data quality observations
+
+Response: ${jsonString}`;
+
+        try {
+            const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${DEEPSEEK_API_KEY}` },
+                body: JSON.stringify({
+                    model: 'deepseek-chat',
+                    messages: [
+                        { role: 'system', content: 'You are a expert API testing analyst. Provide detailed, actionable insights.' },
+                        { role: 'user', content: prompt }
+                    ],
+                    max_tokens: 500,
+                    temperature: 0.7
+                })
+            });
+            if (response.ok) {
+                const data = await response.json();
+                return data.choices[0].message.content;
+            }
+            return 'AI analysis temporarily unavailable.';
+        } catch (error) {
+            return `AI error: ${error.message}`;
+        }
+    }
+
+    // Batch Automation - Full suite with JSON and AI
+    async function runBatchTests() {
+        const endpoints = [
+            { name: 'All Products', method: 'GET', url: 'https://fakestoreapi.com/products' },
+            { name: 'Single Product', method: 'GET', url: 'https://fakestoreapi.com/products/1' },
+            { name: 'Electronics Category', method: 'GET', url: 'https://fakestoreapi.com/products/category/electronics' },
+            { name: 'All Carts', method: 'GET', url: 'https://fakestoreapi.com/carts' }
+        ];
+
+        batchResultsDiv.innerHTML = '<div style="text-align:center;">🏃 Running full automation suite...<div class="loader" style="margin:10px auto;"></div><div style="font-size:12px;">Testing each endpoint, capturing JSON, and generating AI analysis...</div></div>';
+        
+        const results = [];
+        for (let i = 0; i < endpoints.length; i++) {
+            const endpoint = endpoints[i];
+            const start = performance.now();
+            try {
+                const response = await fetch(endpoint.url);
+                const time = Math.round(performance.now() - start);
+                const data = await response.json();
+                const passed = response.status === 200;
+                
+                // Update progress
+                batchResultsDiv.innerHTML = `<div style="text-align:center;">🤖 Analyzing ${endpoint.name} with AI... (${i+1}/${endpoints.length})<div class="loader" style="margin:10px auto;"></div></div>`;
+                
+                // Get AI analysis for this endpoint
+                const aiAnalysis = await analyzeWithDeepSeek(data, endpoint.url, endpoint.name);
+                
+                results.push({
+                    ...endpoint,
+                    status: response.status,
+                    time,
+                    passed,
+                    responseData: data,
+                    responseSize: JSON.stringify(data).length,
+                    aiAnalysis
+                });
+                
+                // Update progress with result
+                batchResultsDiv.innerHTML = `<div style="text-align:center;">✅ Completed ${endpoint.name} (${i+1}/${endpoints.length})<div class="loader" style="margin:10px auto;"></div></div>`;
+                
+            } catch (error) {
+                results.push({
+                    ...endpoint,
+                    status: 'Error',
+                    time: 0,
+                    passed: false,
+                    error: error.message,
+                    aiAnalysis: `❌ Request failed: ${error.message}`
+                });
+            }
+        }
+
+        lastBatchResults = results;
+        const passedCount = results.filter(r => r.passed).length;
+        const failedCount = results.length - passedCount;
+        const totalTime = results.reduce((sum, r) => sum + r.time, 0);
+        
+        // Display results with AI analysis
+        batchResultsDiv.innerHTML = `
+            <div class="batch-summary">
+                📊 Automation Suite Complete<br>
+                ✅ Passed: ${passedCount} | ❌ Failed: ${failedCount}<br>
+                ⏱️ Total Time: ${totalTime}ms
+            </div>
+            ${results.map(r => `
+                <div class="batch-result-item ${r.passed ? 'batch-result-success' : 'batch-result-fail'}">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong>${r.name}</strong>
+                        <span style="font-size:11px;">${r.status} (${r.time}ms)</span>
+                    </div>
+                    <details>
+                        <summary style="cursor:pointer; color:#e94560; font-size:11px; margin-bottom:6px;">📄 View JSON Response (${(r.responseSize/1024).toFixed(1)} KB)</summary>
+                        <pre style="background:#2d2d3d; padding:8px; border-radius:4px; font-size:10px; overflow-x:auto; max-height:150px; margin-top:6px;">${r.responseData ? JSON.stringify(r.responseData, null, 2).substring(0, 1500) + (JSON.stringify(r.responseData).length > 1500 ? '\n\n... (truncated)' : '') : r.error}</pre>
+                    </details>
+                    <details>
+                        <summary style="cursor:pointer; color:#4caf50; font-size:11px; margin-top:6px;">🧠 View AI Analysis</summary>
+                        <div style="background:#1e3a2f; padding:10px; border-radius:6px; margin-top:6px; font-size:12px; line-height:1.5; white-space:pre-wrap;">${r.aiAnalysis}</div>
+                    </details>
+                </div>
+            `).join('')}
+            <button onclick="exportBatchResults()" style="margin-top:12px; background:#e94560; border:none; padding:8px; border-radius:6px; color:white; cursor:pointer; width:100%;">📥 Export Full Suite Results (JSON)</button>
+        `;
+        
+        // Also save to history
+        for (const result of results) {
+            await saveToHistory('GET', result.url, result.status, result.time, `${(result.responseSize/1024).toFixed(1)}KB`, '');
+        }
+    }
+
+    async function exportBatchResults() {
+        if (!lastBatchResults) {
+            alert('No batch results to export. Run the automation suite first.');
+            return;
+        }
+        const exportData = {
+            timestamp: new Date().toISOString(),
+            summary: {
+                total: lastBatchResults.length,
+                passed: lastBatchResults.filter(r => r.passed).length,
+                failed: lastBatchResults.filter(r => !r.passed).length,
+                totalTime: lastBatchResults.reduce((sum, r) => sum + r.time, 0)
+            },
+            results: lastBatchResults.map(r => ({
+                name: r.name,
+                url: r.url,
+                status: r.status,
+                responseTimeMs: r.time,
+                passed: r.passed,
+                responseData: r.responseData,
+                aiAnalysis: r.aiAnalysis
+            }))
+        };
+        const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `automation_suite_results_${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('Batch results exported!');
+    }
+
+    window.exportBatchResults = exportBatchResults;
+
+    // IndexedDB Setup
+    function openDB() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open('ShopQAHistory', 1);
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => resolve(request.result);
+            request.onupgradeneeded = (event) => {
+                const db = event.target.result;
+                if (!db.objectStoreNames.contains('requests')) {
+                    db.createObjectStore('requests', { keyPath: 'id', autoIncrement: true });
+                }
+            };
+        });
+    }
+
+    async function saveToHistory(method, url, status, time, size, requestBodyStr) {
+        const db = await openDB();
+        const transaction = db.transaction(['requests'], 'readwrite');
+        const store = transaction.objectStore('requests');
+        store.add({ method, url, status, time, size, requestBody: requestBodyStr, timestamp: Date.now() });
+        renderHistory();
+    }
+
+    async function renderHistory() {
+        const db = await openDB();
+        const items = await new Promise((resolve) => {
+            const transaction = db.transaction(['requests'], 'readonly');
+            const store = transaction.objectStore('requests');
+            const items = [];
+            store.openCursor(null, 'prev').onsuccess = (e) => {
+                const cursor = e.target.result;
+                if (cursor) {
+                    items.push(cursor.value);
+                    cursor.continue();
+                } else {
+                    resolve(items);
+                }
+            };
+        });
+        
+        const historyList = document.getElementById('historyList');
+        if (items.length === 0) {
+            historyList.innerHTML = '<div style="color:#888; text-align:center; padding:20px;">No history yet</div>';
+            return;
+        }
+        historyList.innerHTML = items.slice(0, 20).map(item => `
+            <div class="history-item" onclick="loadHistory(${item.id})">
+                <div><span class="api-method method-${item.method}">${item.method}</span> <span class="history-url">${item.url.substring(0, 50)}${item.url.length > 50 ? '...' : ''}</span></div>
+                <div class="history-status">${item.status} | ${item.time}ms | ${item.size}</div>
+            </div>
+        `).join('');
+    }
+
+    window.loadHistory = async function(id) {
+        const db = await openDB();
+        const item = await new Promise((resolve) => {
+            const transaction = db.transaction(['requests'], 'readonly');
+            const store = transaction.objectStore('requests');
+            store.get(id).onsuccess = (e) => resolve(e.target.result);
+        });
+        if (item) {
+            methodSelect.value = item.method;
+            urlInput.value = item.url;
+            if (item.requestBody) requestBody.value = item.requestBody;
+            showToast(`Loaded: ${item.method} ${item.url.substring(0, 50)}...`);
+        }
+    };
+
+    async function clearHistory() {
+        const db = await openDB();
+        const transaction = db.transaction(['requests'], 'readwrite');
+        transaction.objectStore('requests').clear();
+        await transaction.complete;
+        renderHistory();
+        showToast('History cleared');
+    }
+
+    clearHistoryBtn.onclick = clearHistory;
+
+    function showToast(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2500);
+    }
+
+    // Individual request
+    sendBtn.addEventListener('click', async () => {
+        let url = urlInput.value;
+        const method = methodSelect.value;
+        let body = null;
+        let bodyStr = '';
+        
+        if (requestBody.value.trim() && method === 'POST') {
+            try { body = JSON.parse(requestBody.value); bodyStr = requestBody.value; } 
+            catch(e) { showToast('Invalid JSON'); return; }
+        }
+
+        sendBtn.disabled = true;
+        sendBtn.innerHTML = 'Sending... <span class="loader"></span>';
+        responseContent.innerHTML = '⏳ Sending...';
+        aiContent.innerHTML = '🤖 AI analyzing...';
+
+        const startTime = performance.now();
+
+        try {
+            const options = { method };
+            if (body) {
+                options.headers = { 'Content-Type': 'application/json' };
+                options.body = JSON.stringify(body);
+            }
+
+            const response = await fetch(url, options);
+            const responseTime = Math.round(performance.now() - startTime);
+            const data = await response.json();
+            currentResponseData = data;
+            currentResponseRaw = JSON.stringify(data, null, 2);
+            const sizeKB = (currentResponseRaw.length / 1024).toFixed(2);
+
+            responseMeta.innerHTML = `
+                <div class="meta-badge"><div class="label">Status</div><div class="value" style="color:${response.status >= 200 && response.status < 300 ? '#4caf50' : '#f44336'}">${response.status}</div></div>
+                <div class="meta-badge"><div class="label">Time</div><div class="value">${responseTime}ms</div></div>
+                <div class="meta-badge"><div class="label">Size</div><div class="value">${sizeKB} KB</div></div>
+            `;
+            responseContent.innerHTML = `<pre>${currentResponseRaw}</pre>`;
+            
+            await saveToHistory(method, url, response.status, responseTime, `${sizeKB}KB`, bodyStr);
+            
+            const aiResult = await analyzeWithDeepSeek(data, url, method === 'GET' ? url.split('/').pop() : 'POST Request');
+            aiContent.innerHTML = aiResult.replace(/\n/g, '<br>');
+
+        } catch (error) {
+            responseMeta.innerHTML = `<div class="meta-badge"><div class="label">Error</div><div class="value" style="color:#f44336">Failed</div></div>`;
+            responseContent.innerHTML = `<pre style="color:#f44336;">Error: ${error.message}</pre>`;
+            aiContent.innerHTML = `❌ Request failed: ${error.message}`;
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.innerHTML = '🚀 Send Request + AI Analysis';
+        }
+    });
+
+    batchRunBtn.onclick = runBatchTests;
+    exportBatchBtn.onclick = exportBatchResults;
+
+    exportBtn.onclick = () => {
+        if (!currentResponseData) { showToast('No data to export'); return; }
+        const blob = new Blob([JSON.stringify(currentResponseData, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `api_response_${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('JSON exported');
+    };
+
+    copyResponseBtn.onclick = async () => {
+        if (!currentResponseRaw) { showToast('No response to copy'); return; }
+        await navigator.clipboard.writeText(currentResponseRaw);
+        showToast('Copied to clipboard');
+    };
+
+    // Tab switching
+    document.querySelectorAll('.response-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.response-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            document.querySelectorAll('.response-pane').forEach(pane => pane.classList.remove('active'));
+            document.getElementById(`${tab.dataset.pane}Pane`).classList.add('active');
+        });
+    });
+
+    // Load endpoints
+    document.querySelectorAll('.api-item').forEach(item => {
+        item.addEventListener('click', () => {
+            methodSelect.value = item.dataset.method;
+            urlInput.value = item.dataset.url;
+            if (item.dataset.body) requestBody.value = JSON.stringify(JSON.parse(item.dataset.body), null, 2);
+            else requestBody.value = '';
+        });
+    });
+
+    // Initialize
+    loadApiKey();
+    openDB().then(() => renderHistory());
+</script>
+</body>
+</html>

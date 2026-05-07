@@ -1,0 +1,21 @@
+{
+  "id": "env",
+  "name": "Development",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "https://fakestoreapi.com",
+      "enabled": true
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "cartId",
+      "value": "",
+      "enabled": true
+    }
+  ]
+}
